@@ -67,7 +67,7 @@ struct StremioAddonsSettingsView: View {
                             } label: {
                                 VStack(alignment: .leading, spacing: 4) {
                                     HStack(spacing: 10) {
-                                        if let logo = addon.logo, let imageURL = URL(string: logo) {
+                                        if let artwork = addon.logo ?? addon.background, let imageURL = URL(string: artwork) {
                                             AsyncImage(url: imageURL) { image in
                                                 image.resizable().scaledToFit()
                                             } placeholder: {
