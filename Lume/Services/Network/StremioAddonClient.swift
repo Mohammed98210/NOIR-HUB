@@ -176,6 +176,11 @@ nonisolated struct StremioStreamBehaviorHints: Decodable, Sendable {
     let notWebReady: Bool?
     let bingeGroup: String?
     let filename: String?
+    let proxyHeaders: StremioProxyHeaders?
+}
+
+nonisolated struct StremioProxyHeaders: Decodable, Sendable {
+    let request: [String: String]?
 }
 
 nonisolated struct StremioSubtitleResponse: Decodable, Sendable {
