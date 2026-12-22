@@ -348,13 +348,39 @@ private struct StremioAddonCatalogView: View {
 
 private struct StremioMetaStreamsView: View {
     let addon: SavedStremioAddon
-    let meta: StremioMeta
+    @AppStorage("NOIRStremioAddons.v1") private var savedAddonsRaw = "[]"
+    @State private var availableServers: [SavedStremioAddon] = []
+    @State private var activeServerURL = ""
     @State private var streams: [StremioStream] = []
     @State private var isLoading = false
     @State private var errorMessage: String?
 
+    private var activeServer: SavedStremioAddon {
+        availableServers.first(where: { $0.manifestURL == activeServerURL }) ?? addon
+    }
+
     var body: some View {
         List {
+            Section("Stremio Server") {
+                if availableServers.count > 1 {
+                    Picker("Choose server", selection: $activeServerURL) {
+                        ForEach(availableServers) { server in
+                            Text(server.name).tag(server.manifestURL)
+                        }
+                    }
+                    .onChange(of: activeServerURL) { _, _ in
+                        Task { await loadStreams() }
+                    }
+                    Text("Switch between installed add-ons to get streams from a different server.")
+                        .font(.caption)
+                        .foregroundStyle(.secondary)
+                } else {
+                    Label(activeServer.name, systemImage: "server.rack")
+                    Text("Add more Stremio add-ons in Settings to switch between servers.")
+                        .font(.caption)
+                        .foregroundStyle(.secondary)
+                }
+            }
             Section {
                 Text(meta.name).font(.headline)
                 if let description = meta.description {
@@ -365,13 +391,17 @@ private struct StremioMetaStreamsView: View {
                 if isLoading {
                     ProgressView()
                 } else if streams.isEmpty {
-                    ContentUnavailableView("No Streams", systemImage: "play.slash", description: Text("No playable stream was returned for this title."))
+                    ContentUnavailableView("No Streams", systemImage: "play.slash", description: Text("This server did not return a stream. Try another installed server."))
                 } else {
                     ForEach(streams) { stream in
                         if let url = stream.url {
                             Link(destination: url) {
                                 VStack(alignment: .leading, spacing: 4) {
-                                    Text(stream.name ?? stream.title ?? "Stream")
+                                    HStack {
+                                        Text(stream.name ?? stream.title ?? "Stream")
+                                        Spacer()
+                                        Image(systemName: "play.circle")
+                                    }
                                     if let detail = stream.description {
                                         Text(detail).font(.caption).foregroundStyle(.secondary)
                                     }
@@ -395,21 +425,41 @@ private struct StremioMetaStreamsView: View {
             }
         }
         .navigationTitle("Streams")
+        .onAppear(perform: loadServers)
         .task { await loadStreams() }
+    }
+
+    private func loadServers() {
+        if let data = savedAddonsRaw.data(using: .utf8),
+           let decoded = try? JSONDecoder().decode([SavedStremioAddon].self, from: data) {
+            availableServers = decoded
+        }
+        if availableServers.isEmpty {
+            availableServers = [addon]
+        }
+        if !availableServers.contains(where: { $0.manifestURL == addon.manifestURL }) {
+            availableServers.insert(addon, at: 0)
+        }
+        if activeServerURL.isEmpty {
+            activeServerURL = addon.manifestURL
+        }
     }
 
     @MainActor
     private func loadStreams() async {
-        guard let url = URL(string: addon.manifestURL) else { return }
+        guard let url = URL(string: activeServer.manifestURL) else { return }
         isLoading = true
+        errorMessage = nil
         defer { isLoading = false }
         do {
             let client = try StremioAddonClient(manifestURL: url)
             streams = try await client.fetchStreams(type: meta.type, id: meta.id)
+            if streams.isEmpty && availableServers.count > 1 {
+                errorMessage = "No streams from this server. Choose another server above."
+            }
         } catch {
+            streams = []
             errorMessage = error.localizedDescription
         }
     }
 }
-
-#endif
