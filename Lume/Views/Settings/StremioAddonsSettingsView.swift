@@ -473,6 +473,11 @@ private struct StremioStreamChoiceRow: View {
                 Text(stream.displayName)
                     .font(.body.weight(.semibold))
                     .foregroundStyle(.primary)
+                if let provider = stream.name, provider != stream.displayName, !provider.isEmpty {
+                    Text(provider)
+                        .font(.caption.weight(.medium))
+                        .foregroundStyle(.secondary)
+                }
                 if !stream.technicalTags.isEmpty {
                     Text(stream.technicalTags.joined(separator: " · "))
                         .font(.caption)
