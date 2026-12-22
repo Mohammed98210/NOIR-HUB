@@ -100,6 +100,11 @@ jobs:
             -project Lume.xcodeproj \
             -scheme Lume
 
+      - name: Install Metal Toolchain
+        run: |
+          set -euo pipefail
+          xcodebuild -downloadComponent MetalToolchain
+
       - name: Work around AetherEngine Swift type-checker failure
         run: |
           set -euo pipefail
