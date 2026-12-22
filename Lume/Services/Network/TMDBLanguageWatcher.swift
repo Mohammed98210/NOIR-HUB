@@ -25,7 +25,8 @@ enum TMDBLanguageWatcher {
     /// content re-enriches lazily in the new language. A no-op on first launch
     /// and whenever the language is unchanged.
     static func invalidateEnrichmentIfLanguageChanged(in context: ModelContext) {
-        let current = TMDBClient.preferredLanguageCode()
+        let artworkLanguage = UserDefaults.standard.string(forKey: TMDBClient.artworkLanguageKey) ?? "ar"
+        let current = "\(TMDBClient.preferredLanguageCode())|artwork:\(artworkLanguage == "en" ? "en" : "ar")"
         let previous = UserDefaults.standard.string(forKey: storedLanguageKey)
 
         guard previous != current else { return }
