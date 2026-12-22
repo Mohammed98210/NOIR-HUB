@@ -145,8 +145,8 @@ nonisolated struct StremioStream: Decodable, Sendable, Identifiable {
 
     var resolutionLabel: String? {
         let text = technicalText
-        if text.range(of: #"\\b(4320|2160|1440|1080|720|576|480|360)P\\b"#, options: .regularExpression) != nil {
-            let match = text.range(of: #"\\b(4320|2160|1440|1080|720|576|480|360)P\\b"#, options: .regularExpression)!
+        if text.range(of: #"\b(4320|2160|1440|1080|720|576|480|360)P\b"#, options: .regularExpression) != nil {
+            let match = text.range(of: #"\b(4320|2160|1440|1080|720|576|480|360)P\b"#, options: .regularExpression)!
             return String(text[match])
         }
         if text.contains("4K") || text.contains("UHD") { return "4K" }
