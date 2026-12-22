@@ -1,6 +1,7 @@
 name: Import Lume upstream
 
 on:
+  workflow_dispatch:
   push:
     branches:
       - main
