@@ -122,6 +122,7 @@ jobs:
           if len(unique) != 1:
               raise SystemExit(f"Expected exactly one resolved AetherEngine checkout; found {len(unique)}: {unique}")
           source = unique[0] / suffix
+          source.chmod(source.stat().st_mode | 0o200)
           text = source.read_text()
           old = chr(10).join([
               "        return nals.flatMap { nal in",
