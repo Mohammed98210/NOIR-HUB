@@ -161,6 +161,27 @@ jobs:
           else:
               source.write_text(text.replace(old, new, 1))
               print(f"Applied compiler workaround to {source}.")
+          text = source.read_text()
+          old_median = """        func median(_ key: KeyPath<FrameUpscaler.StageTimes, Double>) -> Double {
+            let sorted = steps.map { $0[keyPath: key] }.sorted()
+            return sorted.isEmpty ? 0 : sorted[sorted.count / 2] * 1000
+        }"""
+          new_median = """        func median(_ key: KeyPath<FrameUpscaler.StageTimes, Double>) -> Double {
+            var values = [Double]()
+            values.reserveCapacity(steps.count)
+            for step in steps {
+                values.append(step[keyPath: key])
+            }
+            values.sort()
+            return values.isEmpty ? 0 : values[values.count / 2] * 1000
+        }"""
+          if old_median in text:
+              source.write_text(text.replace(old_median, new_median, 1))
+              print(f"Applied Swift 6 concurrency workaround to {source}.")
+          elif new_median in text:
+              print("Swift 6 concurrency workaround is already present.")
+          else:
+              raise SystemExit(f"Expected median source fragment not found in {source}; refusing to patch an unknown version.")
           PY
 
       - name: Build iOS app without code signing
