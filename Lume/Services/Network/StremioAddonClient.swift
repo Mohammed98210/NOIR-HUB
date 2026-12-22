@@ -58,6 +58,8 @@ nonisolated struct StremioAddonCatalog: Decodable, Sendable, Identifiable {
     let id: String
     let name: String
     let extra: [StremioAddonExtra]?
+
+    var identity: String { "\(type):\(id)" }
 }
 
 nonisolated struct StremioAddonExtra: Decodable, Sendable {
