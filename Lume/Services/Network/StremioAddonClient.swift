@@ -125,7 +125,11 @@ nonisolated struct StremioStream: Decodable, Sendable, Identifiable {
     let behaviorHints: StremioStreamBehaviorHints?
 
     var id: String {
-        url?.absoluteString ?? externalUrl?.absoluteString ?? infoHash ?? title ?? name ?? UUID().uuidString
+        if let url { return url.absoluteString }
+        if let externalUrl { return externalUrl.absoluteString }
+        if let infoHash { return infoHash + ":" + String(fileIdx ?? -1) }
+        let label = [title, name, description].compactMap { $0 }.joined(separator: "|")
+        return label.isEmpty ? "stream:" + String(fileIdx ?? 0) : label
     }
 
     enum CodingKeys: String, CodingKey {
