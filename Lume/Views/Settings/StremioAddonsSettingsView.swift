@@ -429,7 +429,7 @@ private struct StremioMetaStreamsView: View {
                 if isLoading {
                     ProgressView()
                 } else if streams.isEmpty {
-                    ContentUnavailableView("No Streams", systemImage: "play.slash", description: Text("This add-on did not return direct playable streams for this title."))
+                    ContentUnavailableView("No Streams", systemImage: "play.slash", description: Text("None of your installed add-ons returned playable streams for this title."))
                 } else {
                     ForEach(streams) { choice in
                         let stream = choice.stream
@@ -501,13 +501,21 @@ private struct StremioMetaStreamsView: View {
             guard let sourceURL = URL(string: source.manifestURL),
                   let client = try? StremioAddonClient(manifestURL: sourceURL) else { continue }
             do {
-                let sourceStreams = try await client.fetchStreams(type: type, id: id)
-                collectedStreams.append(contentsOf: sourceStreams.map { StremioStreamChoice(addon: source, stream: $0) })
+                let manifest = try await client.fetchManifest()
+                if manifest.supports(resource: "stream", type: type) {
+                    do {
+                        let sourceStreams = try await client.fetchStreams(type: type, id: id)
+                        collectedStreams.append(contentsOf: sourceStreams.map { StremioStreamChoice(addon: source, stream: $0) })
+                    } catch {
+                        failures.append(source.name)
+                    }
+                }
+                if manifest.supports(resource: "subtitles", type: type),
+                   let sourceSubtitles = try? await client.fetchSubtitles(type: type, id: id) {
+                    collectedSubtitles.append(contentsOf: sourceSubtitles)
+                }
             } catch {
                 failures.append(source.name)
-            }
-            if let sourceSubtitles = try? await client.fetchSubtitles(type: type, id: id) {
-                collectedSubtitles.append(contentsOf: sourceSubtitles)
             }
         }
 
