@@ -18,6 +18,7 @@
 //  room and sits flush against the overscan margin.
 //
 
+import Foundation
 import SwiftData
 import SwiftUI
 
@@ -81,6 +82,7 @@ struct SubtitleSearchView: View {
     @State var bazarr = BazarrService.shared
     @State var openSubtitles = SubtitleSourceSearch<OnlineSubtitle>()
     @State var bazarrSearch = SubtitleSourceSearch<BazarrSubtitle>()
+    @State var stremioSearch = SubtitleSourceSearch<StremioSubtitle>()
     /// The result currently being downloaded, from either source, so its row
     /// can show progress and a second tap can't start another download.
     @State var downloadingID: String?
@@ -95,7 +97,10 @@ struct SubtitleSearchView: View {
         }
         // The Bazarr library is fetched once per title; a language change only
         // filters it again. Synchronous, so it lands before the search tasks start.
-        .onChange(of: media.id, initial: true) { bazarr.beginSearchSession() }
+        .onChange(of: media.id, initial: true) {
+            bazarr.beginSearchSession()
+            stremioSearch = SubtitleSourceSearch(items: media.stremioSubtitles ?? [])
+        }
         .task(id: searchKey) {
             // Resolving the ids touches SwiftData on the main actor; the
             // searches that follow are off it.
@@ -195,6 +200,33 @@ struct SubtitleSearchView: View {
         )
     }
 
+    func pick(_ subtitle: StremioSubtitle) {
+        let language = TrackLanguageMatcher.displayName(for: subtitle.lang)
+        load(
+            id: "stremio-\(subtitle.id)",
+            label: "\(language) · Stremio",
+            download: { try await Self.downloadStremioSubtitle(subtitle) },
+            onError: { stremioSearch.status = .failed($0) }
+        )
+    }
+
+    private static func downloadStremioSubtitle(_ subtitle: StremioSubtitle) async throws -> URL {
+        let (data, response) = try await URLSession.shared.data(from: subtitle.url)
+        guard let http = response as? HTTPURLResponse, (200 ... 299).contains(http.statusCode), !data.isEmpty else {
+            throw StremioAddonError.invalidResponse
+        }
+        let allowedExtensions = Set(["srt", "ass", "ssa", "vtt", "sub", "txt"])
+        let remoteExtension = subtitle.url.pathExtension.lowercased()
+        let subtypeExtension = subtitle.subtype?.lowercased() ?? ""
+        let fileExtension = allowedExtensions.contains(remoteExtension) ? remoteExtension :
+            (allowedExtensions.contains(subtypeExtension) ? subtypeExtension : "srt")
+        let directory = FileManager.default.temporaryDirectory.appendingPathComponent("NOIR-Stremio-Subtitles", isDirectory: true)
+        try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
+        let destination = directory.appendingPathComponent("\(UUID().uuidString).\(fileExtension)")
+        try data.write(to: destination, options: .atomic)
+        return destination
+    }
+
     /// Bazarr ids are hashes of the server path and OpenSubtitles ids are
     /// numbers; the prefix keeps the two apart all the same.
     static func downloadID(for subtitle: BazarrSubtitle) -> String {
@@ -230,6 +262,9 @@ struct SubtitleSearchView: View {
             NavigationStack {
                 List {
                     languageSection
+                    if !media.stremioSubtitles.orEmpty.isEmpty {
+                        stremioSection
+                    }
                     if bazarr.isConfigured {
                         bazarrSection
                     }
@@ -265,6 +300,22 @@ struct SubtitleSearchView: View {
             } header: {
                 Text(verbatim: media.title)
             }
+        }
+
+        private var stremioSection: some View {
+            Section {
+                SubtitleSourceResults(search: stremioSearch, isDisabled: downloadingID != nil) {
+                    pick($0)
+                } row: { subtitle in
+                    HStack(spacing: 12) {
+                        Text(TrackLanguageMatcher.displayName(for: subtitle.lang)).font(.headline)
+                        Spacer()
+                        Text(subtitle.subtype?.uppercased() ?? "SUBTITLE")
+                            .font(.caption2).foregroundStyle(.secondary)
+                        if downloadingID == "stremio-\(subtitle.id)" { ProgressView() }
+                    }
+                }
+            } header: { Text("Stremio Add-on") }
         }
 
         private var bazarrSection: some View {
