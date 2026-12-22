@@ -6,6 +6,9 @@ private struct SavedStremioAddon: Codable, Identifiable, Hashable {
     var id: String { manifestURL }
     var name: String
     var manifestURL: String
+    var description: String? = nil
+    var logo: String? = nil
+    var background: String? = nil
 }
 
 struct StremioAddonsSettingsView: View {
@@ -63,7 +66,27 @@ struct StremioAddonsSettingsView: View {
                                 StremioAddonCatalogView(addon: addon)
                             } label: {
                                 VStack(alignment: .leading, spacing: 4) {
-                                    Text(addon.name)
+                                    HStack(spacing: 10) {
+                                        if let logo = addon.logo, let imageURL = URL(string: logo) {
+                                            AsyncImage(url: imageURL) { image in
+                                                image.resizable().scaledToFit()
+                                            } placeholder: {
+                                                Image(systemName: "puzzlepiece.extension").foregroundStyle(.secondary)
+                                            }
+                                            .frame(width: 42, height: 42)
+                                            .clipShape(RoundedRectangle(cornerRadius: 8))
+                                        } else {
+                                            Image(systemName: "puzzlepiece.extension")
+                                                .font(.title2)
+                                                .frame(width: 42, height: 42)
+                                        }
+                                        VStack(alignment: .leading, spacing: 4) {
+                                            Text(addon.name)
+                                            if let description = addon.description, !description.isEmpty {
+                                                Text(description).font(.caption).foregroundStyle(.secondary).lineLimit(2)
+                                            }
+                                        }
+                                    }
                                     Text(addon.manifestURL)
                                         .font(.caption)
                                         .foregroundStyle(.secondary)
@@ -141,7 +164,7 @@ struct StremioAddonsSettingsView: View {
                 errorMessage = "This add-on is already installed."
                 return
             }
-            addons.append(SavedStremioAddon(name: manifest.name, manifestURL: url.absoluteString))
+            addons.append(SavedStremioAddon(name: manifest.name, manifestURL: url.absoluteString, description: manifest.description, logo: manifest.logo, background: manifest.background))
             if let data = try? JSONEncoder().encode(addons),
                let encoded = String(data: data, encoding: .utf8) {
                 savedAddonsRaw = encoded
@@ -233,7 +256,10 @@ private struct StremioAddonEditSheet: View {
             let manifest = try await client.fetchManifest()
             let updated = SavedStremioAddon(
                 name: name.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty ? manifest.name : name.trimmingCharacters(in: .whitespacesAndNewlines),
-                manifestURL: url.absoluteString
+                manifestURL: url.absoluteString,
+                description: manifest.description,
+                logo: manifest.logo,
+                background: manifest.background
             )
             onSave(updated)
             dismiss()
@@ -348,74 +374,59 @@ private struct StremioAddonCatalogView: View {
 
 private struct StremioMetaStreamsView: View {
     let addon: SavedStremioAddon
-    @AppStorage("NOIRStremioAddons.v1") private var savedAddonsRaw = "[]"
-    @State private var availableServers: [SavedStremioAddon] = []
-    @State private var activeServerURL = ""
+    let meta: StremioMeta
     @State private var streams: [StremioStream] = []
     @State private var isLoading = false
     @State private var errorMessage: String?
-
-    private var activeServer: SavedStremioAddon {
-        availableServers.first(where: { $0.manifestURL == activeServerURL }) ?? addon
-    }
+    @State private var selectedMedia: PlayableMedia?
 
     var body: some View {
         List {
-            Section("Stremio Server") {
-                if availableServers.count > 1 {
-                    Picker("Choose server", selection: $activeServerURL) {
-                        ForEach(availableServers) { server in
-                            Text(server.name).tag(server.manifestURL)
-                        }
-                    }
-                    .onChange(of: activeServerURL) { _, _ in
-                        Task { await loadStreams() }
-                    }
-                    Text("Switch between installed add-ons to get streams from a different server.")
-                        .font(.caption)
-                        .foregroundStyle(.secondary)
-                } else {
-                    Label(activeServer.name, systemImage: "server.rack")
-                    Text("Add more Stremio add-ons in Settings to switch between servers.")
-                        .font(.caption)
-                        .foregroundStyle(.secondary)
-                }
-            }
             Section {
+                if let poster = meta.poster, let url = URL(string: poster) {
+                    AsyncImage(url: url) { image in
+                        image.resizable().scaledToFit()
+                    } placeholder: {
+                        ProgressView()
+                    }
+                    .frame(maxHeight: 210)
+                    .frame(maxWidth: .infinity)
+                }
                 Text(meta.name).font(.headline)
                 if let description = meta.description {
                     Text(description).foregroundStyle(.secondary)
                 }
             }
-            Section("Available Streams") {
+            Section("Choose a stream") {
                 if isLoading {
                     ProgressView()
                 } else if streams.isEmpty {
-                    ContentUnavailableView("No Streams", systemImage: "play.slash", description: Text("This server did not return a stream. Try another installed server."))
+                    ContentUnavailableView("No Streams", systemImage: "play.slash", description: Text("This add-on did not return direct playable streams for this title."))
                 } else {
                     ForEach(streams) { stream in
                         if let url = stream.url {
-                            Link(destination: url) {
-                                VStack(alignment: .leading, spacing: 4) {
-                                    HStack {
-                                        Text(stream.name ?? stream.title ?? "Stream")
-                                        Spacer()
-                                        Image(systemName: "play.circle")
-                                    }
-                                    if let detail = stream.description {
-                                        Text(detail).font(.caption).foregroundStyle(.secondary)
-                                    }
-                                    Text(url.absoluteString).font(.caption2).foregroundStyle(.tertiary).lineLimit(2)
-                                }
+                            Button {
+                                selectedMedia = PlayableMedia(
+                                    id: "stremio-\\(addon.id)-\\(meta.id)-\\(stream.id)",
+                                    url: url,
+                                    title: meta.name,
+                                    subtitle: meta.releaseInfo,
+                                    posterURL: URL(string: meta.poster ?? ""),
+                                    kind: .vod,
+                                    startTime: 0,
+                                    contentRef: .movie(meta.id)
+                                )
+                            } label: {
+                                StremioStreamChoiceRow(stream: stream)
                             }
+                            .buttonStyle(.plain)
                         } else if let external = stream.externalUrl {
-                            Link(stream.name ?? stream.title ?? "Open stream", destination: external)
-                        } else {
-                            VStack(alignment: .leading) {
-                                Text(stream.name ?? stream.title ?? "Stream")
-                                Text("This stream requires an external Stremio-compatible player.")
-                                    .font(.caption).foregroundStyle(.secondary)
+                            Link(destination: external) {
+                                StremioStreamChoiceRow(stream: stream)
                             }
+                        } else {
+                            StremioStreamChoiceRow(stream: stream)
+                                .foregroundStyle(.secondary)
                         }
                     }
                 }
@@ -425,41 +436,76 @@ private struct StremioMetaStreamsView: View {
             }
         }
         .navigationTitle("Streams")
-        .onAppear(perform: loadServers)
         .task { await loadStreams() }
-    }
-
-    private func loadServers() {
-        if let data = savedAddonsRaw.data(using: .utf8),
-           let decoded = try? JSONDecoder().decode([SavedStremioAddon].self, from: data) {
-            availableServers = decoded
-        }
-        if availableServers.isEmpty {
-            availableServers = [addon]
-        }
-        if !availableServers.contains(where: { $0.manifestURL == addon.manifestURL }) {
-            availableServers.insert(addon, at: 0)
-        }
-        if activeServerURL.isEmpty {
-            activeServerURL = addon.manifestURL
+        .fullScreenCover(item: $selectedMedia) { media in
+            FullScreenPlayerView(media: media)
         }
     }
 
     @MainActor
     private func loadStreams() async {
-        guard let url = URL(string: activeServer.manifestURL) else { return }
+        guard let url = URL(string: addon.manifestURL) else { return }
         isLoading = true
         errorMessage = nil
         defer { isLoading = false }
         do {
             let client = try StremioAddonClient(manifestURL: url)
             streams = try await client.fetchStreams(type: meta.type, id: meta.id)
-            if streams.isEmpty && availableServers.count > 1 {
-                errorMessage = "No streams from this server. Choose another server above."
-            }
         } catch {
             streams = []
             errorMessage = error.localizedDescription
         }
     }
 }
+
+private struct StremioStreamChoiceRow: View {
+    let stream: StremioStream
+
+    var body: some View {
+        HStack(alignment: .top, spacing: 12) {
+            Text(stream.resolutionLabel ?? "—")
+                .font(.caption.weight(.bold))
+                .monospacedDigit()
+                .frame(minWidth: 48)
+                .padding(.vertical, 5)
+                .overlay(RoundedRectangle(cornerRadius: 6).strokeBorder(.secondary, lineWidth: 1))
+            VStack(alignment: .leading, spacing: 5) {
+                Text(stream.displayName)
+                    .font(.body.weight(.semibold))
+                    .foregroundStyle(.primary)
+                if !stream.technicalTags.isEmpty {
+                    Text(stream.technicalTags.joined(separator: " · "))
+                        .font(.caption)
+                        .foregroundStyle(.secondary)
+                }
+                if let description = stream.description, !description.isEmpty {
+                    Text(description)
+                        .font(.caption)
+                        .foregroundStyle(.secondary)
+                        .lineLimit(3)
+                }
+                if stream.url != nil {
+                    Label("Play in NOIR-HUB", systemImage: "play.circle.fill")
+                        .font(.caption.weight(.medium))
+                        .foregroundStyle(.tint)
+                } else if stream.externalUrl != nil {
+                    Label("Open external link", systemImage: "arrow.up.right")
+                        .font(.caption)
+                        .foregroundStyle(.secondary)
+                } else {
+                    Label("Not a direct URL stream", systemImage: "info.circle")
+                        .font(.caption)
+                        .foregroundStyle(.secondary)
+                }
+            }
+            Spacer(minLength: 0)
+            Image(systemName: "chevron.right")
+                .font(.caption.weight(.semibold))
+                .foregroundStyle(.tertiary)
+        }
+        .padding(.vertical, 5)
+        .contentShape(Rectangle())
+    }
+}
+
+#endif
