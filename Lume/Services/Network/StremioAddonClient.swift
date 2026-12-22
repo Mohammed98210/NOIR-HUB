@@ -201,7 +201,9 @@ nonisolated struct StremioAddonClient: Sendable {
         guard manifest.supports(resource: "catalog", type: type) else {
             throw StremioAddonError.unsupportedResource("catalog")
         }
-        var components = endpointComponents(["catalog", type, id + ".json"])
+        guard var components = endpointComponents(["catalog", type, id + ".json"]) else {
+            throw StremioAddonError.invalidManifestURL
+        }
         var query = [URLQueryItem(name: "skip", value: String(max(0, skip)))]
         if let search, !search.isEmpty {
             query.append(URLQueryItem(name: "search", value: search))
