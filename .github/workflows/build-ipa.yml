@@ -1,0 +1,153 @@
+name: Build NOIR-HUB IPA
+
+on:
+  workflow_dispatch:
+  push:
+    branches:
+      - main
+
+permissions:
+  contents: read
+
+concurrency:
+  group: noir-hub-ipa-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  build-unsigned-ipa:
+    name: Build unsigned iOS IPA
+    runs-on: macos-26
+    timeout-minutes: 120
+
+    steps:
+      - name: Checkout NOIR-HUB
+        uses: actions/checkout@v4
+
+      - name: Show Xcode toolchain
+        run: |
+          xcodebuild -version
+          xcode-select -p
+          swift --version
+
+      - name: Prepare local Lume package dependencies
+        env:
+          LUME_ENGINE_SHA: 7b72876d7128f536b64b54420ba30d456e9ac66e
+          LUME_RECORDER_SHA: 1155dabe2ad6dc84365f72466947a7fafd203997
+          LUME_CLOUD_SHA: ee8465c9ae91e86dba22d022a2c361101a55a1fc
+        run: |
+          set -euo pipefail
+
+          clone_pinned() {
+            local repository="$1"
+            local destination="$2"
+            local revision="$3"
+
+            if [ -e "$destination" ]; then
+              echo "Dependency destination already exists: $destination"
+              exit 1
+            fi
+
+            git clone --filter=blob:none "https://github.com/${repository}.git" "$destination"
+            git -C "$destination" checkout --detach "$revision"
+            test "$(git -C "$destination" rev-parse HEAD)" = "$revision"
+          }
+
+          clone_pinned "bilipp/LumeEngine" "$GITHUB_WORKSPACE/../LumeEngine" "$LUME_ENGINE_SHA"
+          clone_pinned "bilipp/LumeRecorder" "$GITHUB_WORKSPACE/../LumeRecorder" "$LUME_RECORDER_SHA"
+          clone_pinned "bilipp/LumeCloud" "$GITHUB_WORKSPACE/../LumeCloud" "$LUME_CLOUD_SHA"
+
+          test -f "$GITHUB_WORKSPACE/../LumeEngine/Package.swift"
+          test -f "$GITHUB_WORKSPACE/../LumeRecorder/Kit/Package.swift"
+          test -f "$GITHUB_WORKSPACE/../LumeCloud/LumeCloudKit/Package.swift"
+          test -f "$GITHUB_WORKSPACE/LumeAetherBridge/Package.swift"
+
+      - name: Inject optional API credentials
+        env:
+          TMDB_ACCESS_TOKEN: ${{ secrets.TMDB_ACCESS_TOKEN }}
+          MDBLIST_API_KEY: ${{ secrets.MDBLIST_API_KEY }}
+          INTRO_DB_API_KEY: ${{ secrets.INTRO_DB_API_KEY }}
+          OPENSUBTITLES_API_KEY: ${{ secrets.OPENSUBTITLES_API_KEY }}
+          TRAKT_CLIENT_ID: ${{ secrets.TRAKT_CLIENT_ID }}
+          TRAKT_CLIENT_SECRET: ${{ secrets.TRAKT_CLIENT_SECRET }}
+          SIMKL_CLIENT_ID: ${{ secrets.SIMKL_CLIENT_ID }}
+          SIMKL_CLIENT_SECRET: ${{ secrets.SIMKL_CLIENT_SECRET }}
+          MDBLIST_CLIENT_ID: ${{ secrets.MDBLIST_CLIENT_ID }}
+          LUME_CLOUD_URL: ${{ secrets.LUME_CLOUD_URL }}
+        run: |
+          set -euo pipefail
+          : > .env
+          for key in \
+            TMDB_ACCESS_TOKEN MDBLIST_API_KEY INTRO_DB_API_KEY \
+            OPENSUBTITLES_API_KEY TRAKT_CLIENT_ID TRAKT_CLIENT_SECRET \
+            SIMKL_CLIENT_ID SIMKL_CLIENT_SECRET MDBLIST_CLIENT_ID LUME_CLOUD_URL
+          do
+            value="$(printenv "$key" || true)"
+            if [ -n "$value" ]; then
+              printf '%s=%s\n' "$key" "$value" >> .env
+            fi
+          done
+          if [ ! -s .env ]; then
+            rm .env
+            echo "No optional API secrets configured; optional metadata integrations will use their built-in fallback."
+          else
+            echo "Optional build-time credentials prepared without printing their values."
+          fi
+
+      - name: Resolve Swift packages
+        run: |
+          set -o pipefail
+          xcodebuild -resolvePackageDependencies \
+            -project Lume.xcodeproj \
+            -scheme Lume
+
+      - name: Build iOS app without code signing
+        run: |
+          set -o pipefail
+          xcodebuild \
+            -project Lume.xcodeproj \
+            -scheme Lume \
+            -configuration Release \
+            -sdk iphoneos \
+            -destination 'generic/platform=iOS' \
+            -derivedDataPath build/DerivedData \
+            CODE_SIGNING_ALLOWED=NO \
+            CODE_SIGNING_REQUIRED=NO \
+            CODE_SIGN_IDENTITY="" \
+            build 2>&1 | tee build/xcodebuild.log
+
+      - name: Package unsigned IPA
+        run: |
+          set -euo pipefail
+          APP_PATH="build/DerivedData/Build/Products/Release-iphoneos/Lume.app"
+          test -d "$APP_PATH"
+          /usr/libexec/PlistBuddy -c 'Print :CFBundleDisplayName' "$APP_PATH/Info.plist"
+
+          rm -rf build/Payload
+          mkdir -p build/Payload
+          cp -R "$APP_PATH" build/Payload/Lume.app
+          (
+            cd build
+            /usr/bin/zip -qry NOIR-HUB-unsigned.ipa Payload
+            shasum -a 256 NOIR-HUB-unsigned.ipa > NOIR-HUB-unsigned.ipa.sha256
+          )
+          test -s build/NOIR-HUB-unsigned.ipa
+          ls -lh build/NOIR-HUB-unsigned.ipa
+
+      - name: Upload NOIR-HUB IPA
+        uses: actions/upload-artifact@v4
+        with:
+          name: NOIR-HUB-unsigned-IPA
+          path: |
+            build/NOIR-HUB-unsigned.ipa
+            build/NOIR-HUB-unsigned.ipa.sha256
+          if-no-files-found: error
+          retention-days: 14
+
+      - name: Upload build log on failure
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: NOIR-HUB-build-log
+          path: build/xcodebuild.log
+          if-no-files-found: ignore
+          retention-days: 7
