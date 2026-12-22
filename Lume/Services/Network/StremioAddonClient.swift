@@ -182,7 +182,7 @@ nonisolated struct StremioSubtitleResponse: Decodable, Sendable {
     let subtitles: [StremioSubtitle]
 }
 
-nonisolated struct StremioSubtitle: Decodable, Sendable, Identifiable {
+nonisolated struct StremioSubtitle: Decodable, Sendable, Hashable, Identifiable {
     let id: String
     let url: URL
     let lang: String
