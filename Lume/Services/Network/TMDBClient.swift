@@ -537,6 +537,7 @@ nonisolated extension TitleDetailsResponse {
         let premiere = isMovie ? releaseDate : firstAirDate
 
         let preferredPoster = images?.posters?
+            .filter { $0.languageCode == preferredLanguage || $0.languageCode == "en" || $0.languageCode == nil }
             .sorted {
                 func rank(_ code: String?) -> Int {
                     if code == preferredLanguage { return 3 }
@@ -548,7 +549,7 @@ nonisolated extension TitleDetailsResponse {
                 let right = rank($1.languageCode)
                 return left == right ? ($0.voteAverage ?? 0) > ($1.voteAverage ?? 0) : left > right
             }
-            .first?.filePath ?? posterPath
+            .first?.filePath
 
         return TMDBTitleDetails(
             posterPath: preferredPoster,
