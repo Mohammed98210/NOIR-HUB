@@ -407,7 +407,7 @@ private struct StremioMetaStreamsView: View {
                         if let url = stream.url {
                             Button {
                                 selectedMedia = PlayableMedia(
-                                    id: "stremio-\(addon.id)-\\(meta.id)-\\(stream.id)",
+                                    id: "stremio-\(addon.id)-\(meta.id)-\(stream.id)",
                                     url: url,
                                     title: meta.name,
                                     subtitle: meta.releaseInfo,
