@@ -9,6 +9,9 @@ struct StremioAddonClientTests {
           "id": "org.example.addon",
           "version": "1.0.0",
           "name": "Example Add-on",
+          "description": "A sample catalog provider",
+          "logo": "https://images.example/logo.png",
+          "background": "https://images.example/background.jpg",
           "resources": ["catalog", {"name": "meta", "types": ["movie", "series"]}, {"name": "stream", "types": ["movie"]}],
           "types": ["movie", "series"],
           "catalogs": [{"type": "movie", "id": "popular", "name": "Popular"}]
@@ -17,6 +20,9 @@ struct StremioAddonClientTests {
 
         let manifest = try JSONDecoder().decode(StremioAddonManifest.self, from: data)
         #expect(manifest.name == "Example Add-on")
+        #expect(manifest.description == "A sample catalog provider")
+        #expect(manifest.logo?.contains("logo.png") == true)
+        #expect(manifest.background?.contains("background.jpg") == true)
         #expect(manifest.supports(resource: "catalog", type: "movie"))
         #expect(manifest.supports(resource: "meta", type: "series"))
         #expect(manifest.supports(resource: "stream", type: "movie"))
@@ -47,7 +53,8 @@ struct StremioAddonClientTests {
         {
           "streams": [
             {"name": "Direct", "url": "https://media.example/video.m3u8"},
-            {"name": "External", "externalUrl": "https://player.example/watch"}
+            {"name": "External", "externalUrl": "https://player.example/watch"},
+            {"name": "Movie 2160p HDR10 HEVC", "infoHash": "0123456789abcdef", "fileIdx": 2}
           ]
         }
         """.utf8)
@@ -56,5 +63,24 @@ struct StremioAddonClientTests {
         #expect(response.streams.count == 3)
         #expect(response.streams[0].url?.host == "media.example")
         #expect(response.streams[1].externalUrl?.host == "player.example")
+        #expect(response.streams[2].resolutionLabel == "2160P")
+        #expect(response.streams[2].technicalTags.contains("HDR10"))
+        #expect(response.streams[2].technicalTags.contains("HEVC"))
+        #expect(response.streams[2].infoHash == "0123456789abcdef")
+    }
+
+    @Test func `subtitle response decodes external tracks`() throws {
+        let data = Data("""
+        {
+          "subtitles": [
+            {"id": "sub-1", "url": "https://subs.example/movie.srt", "lang": "ara", "subtype": "srt"}
+          ]
+        }
+        """.utf8)
+
+        let response = try JSONDecoder().decode(StremioSubtitleResponse.self, from: data)
+        #expect(response.subtitles.count == 1)
+        #expect(response.subtitles[0].lang == "ara")
+        #expect(response.subtitles[0].url.pathExtension == "srt")
     }
 }
