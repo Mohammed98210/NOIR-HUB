@@ -140,7 +140,7 @@ nonisolated func applyMovieDetails(
     if let posterURL = TMDBClient.posterURL(details.posterPath) {
         movie.streamIcon = posterURL
     }
-        movie.backdropPath = details.backdropPath ?? movie.backdropPath
+    movie.backdropPath = details.backdropPath ?? movie.backdropPath
     movie.logoPath = details.logoPath ?? movie.logoPath
     movie.tagline = details.tagline ?? movie.tagline
     movie.contentRating = details.contentRating ?? movie.contentRating
@@ -203,7 +203,7 @@ nonisolated func applySeriesDetails(
     if let posterURL = TMDBClient.posterURL(details.posterPath) {
         series.cover = posterURL
     }
-        series.backdropPath = details.backdropPath ?? series.backdropPath
+    series.backdropPath = details.backdropPath ?? series.backdropPath
     series.logoPath = details.logoPath ?? series.logoPath
     series.tagline = details.tagline ?? series.tagline
     series.contentRating = details.contentRating ?? series.contentRating
