@@ -444,6 +444,7 @@ private struct StremioMetaStreamsView: View {
                                     kind: .vod,
                                     startTime: 0,
                                     contentRef: selectedVideo.map { .episode($0.id) } ?? .movie(meta.id),
+                                    httpHeaders: stream.behaviorHints?.proxyHeaders?.request,
                                     stremioSubtitles: subtitles
                                 )
                             } label: {
