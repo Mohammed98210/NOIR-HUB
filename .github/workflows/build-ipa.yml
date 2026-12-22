@@ -100,6 +100,38 @@ jobs:
             -project Lume.xcodeproj \
             -scheme Lume
 
+      - name: Work around AetherEngine Swift type-checker failure
+        run: |
+          set -euo pipefail
+          python3 <<'PY'
+          from pathlib import Path
+
+          source = Path("build/DerivedData/SourcePackages/checkouts/AetherEngine/Sources/AetherEngine/Diagnostics/PerFrameBenchmark.swift")
+          text = source.read_text()
+          old = """        return nals.flatMap { nal in
+                    [UInt8(nal.count >> 24 & 0xFF), UInt8(nal.count >> 16 & 0xFF), UInt8(nal.count >> 8 & 0xFF),
+                     UInt8(nal.count & 0xFF)] + nal
+                }"""
+          new = """        let totalLength = nals.reduce(into: 0) { total, nal in
+                    total += 4 + nal.count
+                }
+                var packet = [UInt8]()
+                packet.reserveCapacity(totalLength)
+                for nal in nals {
+                    let length = nal.count
+                    packet.append(UInt8((length >> 24) & 0xFF))
+                    packet.append(UInt8((length >> 16) & 0xFF))
+                    packet.append(UInt8((length >> 8) & 0xFF))
+                    packet.append(UInt8(length & 0xFF))
+                    packet.append(contentsOf: nal)
+                }
+                return packet"""
+          if old not in text:
+              raise SystemExit("Expected AetherEngine source fragment was not found; refusing to patch an unknown version.")
+          source.write_text(text.replace(old, new, 1))
+          print("Applied a narrow compiler workaround to AetherEngine PerFrameBenchmark.")
+          PY
+
       - name: Build iOS app without code signing
         run: |
           set -euo pipefail
