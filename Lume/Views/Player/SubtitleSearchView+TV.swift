@@ -33,6 +33,9 @@
                     VStack(alignment: .leading, spacing: 34) {
                         header
                         languageRow
+                        if !(media.stremioSubtitles ?? []).isEmpty {
+                            stremioBlock
+                        }
                         if bazarr.isConfigured {
                             bazarrBlock
                         }
@@ -81,6 +84,25 @@
                 }
                 .buttonStyle(TVSettingsRowButtonStyle())
             }
+        }
+
+        private var stremioBlock: some View {
+            VStack(alignment: .leading, spacing: 8) {
+                TVSettingsSectionLabel(verbatim: "Stremio Add-on")
+                TVSubtitleSourceResults(search: stremioSearch, isDisabled: downloadingID != nil) {
+                    pick($0)
+                } row: { subtitle in
+                    HStack(spacing: 20) {
+                        Text(TrackLanguageMatcher.displayName(for: subtitle.lang))
+                            .font(.system(size: 26, weight: .semibold))
+                        Spacer()
+                        Text(subtitle.subtype?.uppercased() ?? "SUBTITLE")
+                            .font(.system(size: 18)).opacity(0.65)
+                        if downloadingID == "stremio-\(subtitle.id)" { ProgressView() }
+                    }
+                }
+            }
+            .focusSection()
         }
 
         private var bazarrBlock: some View {
