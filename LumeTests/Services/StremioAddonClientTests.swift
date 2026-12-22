@@ -53,7 +53,7 @@ struct StremioAddonClientTests {
         """.utf8)
 
         let response = try JSONDecoder().decode(StremioStreamResponse.self, from: data)
-        #expect(response.streams.count == 2)
+        #expect(response.streams.count == 3)
         #expect(response.streams[0].url?.host == "media.example")
         #expect(response.streams[1].externalUrl?.host == "player.example")
     }
