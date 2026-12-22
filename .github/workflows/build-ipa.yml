@@ -96,9 +96,11 @@ jobs:
       - name: Resolve Swift packages
         run: |
           set -o pipefail
+          mkdir -p build/DerivedData
           xcodebuild -resolvePackageDependencies \
             -project Lume.xcodeproj \
-            -scheme Lume
+            -scheme Lume \
+            -derivedDataPath build/DerivedData
 
       - name: Install Metal Toolchain
         run: |
