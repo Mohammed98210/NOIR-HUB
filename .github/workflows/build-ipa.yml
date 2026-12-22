@@ -202,6 +202,7 @@ jobs:
             CODE_SIGNING_ALLOWED=NO \
             CODE_SIGNING_REQUIRED=NO \
             CODE_SIGN_IDENTITY="" \
+            -Xswiftc -disable-batch-mode \
             build 2>&1 | tee build/xcodebuild.log
 
       - name: Package unsigned IPA
