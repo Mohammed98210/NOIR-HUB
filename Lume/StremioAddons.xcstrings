@@ -281,6 +281,76 @@
           }
         }
       }
+    },
+    "Each installed add-on is a separate content source. Browse its catalogs to find movies and series.": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "كل إضافة مثبّتة تُعدّ مصدراً مستقلاً للمحتوى. تصفّح قوائمها للعثور على الأفلام والمسلسلات."
+          }
+        }
+      }
+    },
+    "Add-on Sources": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "مصادر الإضافات"
+          }
+        }
+      }
+    },
+    "Installed Add-ons": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "الإضافات المثبّتة"
+          }
+        }
+      }
+    },
+    "Edit add-on %@": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "تعديل الإضافة %@"
+          }
+        }
+      }
+    },
+    "Add-on Details": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "تفاصيل الإضافة"
+          }
+        }
+      }
+    },
+    "Add-on name": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "اسم الإضافة"
+          }
+        }
+      }
+    },
+    "Edit Stremio Add-on": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "تعديل إضافة Stremio"
+          }
+        }
+      }
     }
   }
 }
