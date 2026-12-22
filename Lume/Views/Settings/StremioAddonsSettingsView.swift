@@ -372,10 +372,17 @@ private struct StremioAddonCatalogView: View {
     }
 }
 
+private struct StremioStreamChoice: Identifiable {
+    let addon: SavedStremioAddon
+    let stream: StremioStream
+    var id: String { "\(addon.id)|\(stream.id)" }
+}
+
 private struct StremioMetaStreamsView: View {
     let addon: SavedStremioAddon
     let meta: StremioMeta
-    @State private var streams: [StremioStream] = []
+    @AppStorage("NOIRStremioAddons.v1") private var savedAddonsRaw = "[]"
+    @State private var streams: [StremioStreamChoice] = []
     @State private var subtitles: [StremioSubtitle] = []
     @State private var isLoading = false
     @State private var errorMessage: String?
@@ -424,11 +431,12 @@ private struct StremioMetaStreamsView: View {
                 } else if streams.isEmpty {
                     ContentUnavailableView("No Streams", systemImage: "play.slash", description: Text("This add-on did not return direct playable streams for this title."))
                 } else {
-                    ForEach(streams) { stream in
+                    ForEach(streams) { choice in
+                        let stream = choice.stream
                         if let url = stream.url {
                             Button {
                                 selectedMedia = PlayableMedia(
-                                    id: "stremio-\(addon.id)-\(meta.id)-\(stream.id)",
+                                    id: "stremio-\(choice.addon.id)-\(meta.id)-\(stream.id)",
                                     url: url,
                                     title: selectedVideo?.title ?? meta.name,
                                     subtitle: selectedVideo?.released ?? meta.releaseInfo,
@@ -439,15 +447,15 @@ private struct StremioMetaStreamsView: View {
                                     stremioSubtitles: subtitles
                                 )
                             } label: {
-                                StremioStreamChoiceRow(stream: stream)
+                                StremioStreamChoiceRow(stream: stream, addonName: choice.addon.name)
                             }
                             .buttonStyle(.plain)
                         } else if let external = stream.externalUrl {
                             Link(destination: external) {
-                                StremioStreamChoiceRow(stream: stream)
+                                StremioStreamChoiceRow(stream: stream, addonName: choice.addon.name)
                             }
                         } else {
-                            StremioStreamChoiceRow(stream: stream)
+                            StremioStreamChoiceRow(stream: stream, addonName: choice.addon.name)
                                 .foregroundStyle(.secondary)
                         }
                     }
@@ -483,20 +491,42 @@ private struct StremioMetaStreamsView: View {
         isLoading = true
         errorMessage = nil
         defer { isLoading = false }
-        do {
-            let client = try StremioAddonClient(manifestURL: url)
-            streams = try await client.fetchStreams(type: type, id: id)
-            subtitles = (try? await client.fetchSubtitles(type: type, id: id)) ?? []
-        } catch {
-            streams = []
-            subtitles = []
-            errorMessage = error.localizedDescription
+        let installed = (try? JSONDecoder().decode([SavedStremioAddon].self, from: Data(savedAddonsRaw.utf8))) ?? [addon]
+        let sources = installed.isEmpty ? [addon] : installed
+        var collectedStreams: [StremioStreamChoice] = []
+        var collectedSubtitles: [StremioSubtitle] = []
+        var failures: [String] = []
+
+        for source in sources {
+            guard let sourceURL = URL(string: source.manifestURL),
+                  let client = try? StremioAddonClient(manifestURL: sourceURL) else { continue }
+            do {
+                let sourceStreams = try await client.fetchStreams(type: type, id: id)
+                collectedStreams.append(contentsOf: sourceStreams.map { StremioStreamChoice(addon: source, stream: $0) })
+            } catch {
+                failures.append(source.name)
+            }
+            if let sourceSubtitles = try? await client.fetchSubtitles(type: type, id: id) {
+                collectedSubtitles.append(contentsOf: sourceSubtitles)
+            }
+        }
+
+        streams = collectedStreams
+        var seenSubtitleKeys = Set<String>()
+        subtitles = collectedSubtitles.filter { subtitle in
+            seenSubtitleKeys.insert("\(subtitle.lang.lowercased())|\(subtitle.url.absoluteString)").inserted
+        }
+        if streams.isEmpty {
+            errorMessage = failures.isEmpty
+                ? "No add-ons returned streams for this title."
+                : "No streams were returned. Some add-ons could not be reached: \(failures.joined(separator: ", "))."
         }
     }
 }
 
 private struct StremioStreamChoiceRow: View {
     let stream: StremioStream
+    var addonName: String? = nil
 
     var body: some View {
         HStack(alignment: .top, spacing: 12) {
@@ -510,6 +540,11 @@ private struct StremioStreamChoiceRow: View {
                 Text(stream.displayName)
                     .font(.body.weight(.semibold))
                     .foregroundStyle(.primary)
+                if let addonName {
+                    Text(addonName)
+                        .font(.caption2)
+                        .foregroundStyle(.secondary)
+                }
                 if let provider = stream.name, provider != stream.displayName, !provider.isEmpty {
                     Text(provider)
                         .font(.caption.weight(.medium))
