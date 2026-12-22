@@ -85,6 +85,16 @@ struct TMDBClientTests {
         #expect(url?.absoluteString == "https://image.tmdb.org/t/p/w500/abc.jpg")
     }
 
+    // MARK: - posterURL
+
+    @Test func `poster URL with path`() {
+        #expect(TMDBClient.posterURL("/poster.jpg") == "https://image.tmdb.org/t/p/w500/poster.jpg")
+    }
+
+    @Test func `poster URL with nil path`() {
+        #expect(TMDBClient.posterURL(nil) == nil)
+    }
+
     // MARK: - profileURL
 
     @Test func `profile URL with path`() {
