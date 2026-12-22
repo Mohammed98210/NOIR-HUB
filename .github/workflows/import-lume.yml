@@ -1,40 +1,34 @@
-name: Import Lume upstream
+name: Check Lume upstream
 
 on:
   workflow_dispatch:
-  push:
-    branches:
-      - main
-    paths:
-      - .github/workflows/import-lume.yml
 
 permissions:
-  contents: write
+  contents: read
 
 jobs:
-  import:
+  check-upstream:
     runs-on: ubuntu-latest
     steps:
       - name: Check out NOIR-HUB
         uses: actions/checkout@v4
-        with:
-          fetch-depth: 0
 
-      - name: Clone upstream Lume
-        run: git clone --depth 1 https://github.com/bilipp/Lume.git /tmp/Lume
-
-      - name: Copy the complete upstream project
+      - name: Compare upstream revision
+        id: upstream
         run: |
-          mkdir -p /tmp/noir-workflow
-          cp .github/workflows/import-lume.yml /tmp/noir-workflow/import-lume.yml
-          rsync -a --delete --exclude='.git' /tmp/Lume/ "$GITHUB_WORKSPACE/"
-          mkdir -p .github/workflows
-          cp /tmp/noir-workflow/import-lume.yml .github/workflows/import-lume.yml
+          set -eu
+          upstream_sha="$(git ls-remote https://github.com/bilipp/Lume.git refs/heads/main | cut -f1)"
+          local_sha="$(git log -1 --format=%H)"
+          echo "upstream_sha=$upstream_sha" >> "$GITHUB_OUTPUT"
+          echo "NOIR-HUB current commit: $local_sha"
+          echo "Lume upstream main: $upstream_sha"
 
-      - name: Commit imported source
+      - name: Write summary
         run: |
-          git config user.name "github-actions[bot]"
-          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add -A
-          git commit -m "Import upstream Lume source into NOIR-HUB"
-          git push origin HEAD:main
+          {
+            echo "## Lume upstream check"
+            echo ""
+            echo "Latest upstream commit: `${{ steps.upstream.outputs.upstream_sha }}`"
+            echo ""
+            echo "This workflow is read-only. It never overwrites NOIR-HUB files or custom changes."
+          } >> "$GITHUB_STEP_SUMMARY"
