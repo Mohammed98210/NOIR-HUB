@@ -380,6 +380,7 @@ private struct StremioMetaStreamsView: View {
     @State private var isLoading = false
     @State private var errorMessage: String?
     @State private var selectedMedia: PlayableMedia?
+    @State private var selectedVideo: StremioVideo?
 
     var body: some View {
         List {
@@ -398,6 +399,25 @@ private struct StremioMetaStreamsView: View {
                     Text(description).foregroundStyle(.secondary)
                 }
             }
+            if let videos = meta.videos, !videos.isEmpty {
+                Section("Episodes") {
+                    ForEach(videos) { video in
+                        Button {
+                            selectedVideo = video
+                            Task { await loadStreams(type: meta.type, id: video.id) }
+                        } label: {
+                            VStack(alignment: .leading, spacing: 4) {
+                                Text(video.title ?? episodeLabel(video))
+                                    .font(.body.weight(.semibold))
+                                if let overview = video.overview {
+                                    Text(overview).font(.caption).foregroundStyle(.secondary).lineLimit(2)
+                                }
+                            }
+                        }
+                        .buttonStyle(.plain)
+                    }
+                }
+            }
             Section("Choose a stream") {
                 if isLoading {
                     ProgressView()
@@ -410,12 +430,12 @@ private struct StremioMetaStreamsView: View {
                                 selectedMedia = PlayableMedia(
                                     id: "stremio-\(addon.id)-\(meta.id)-\(stream.id)",
                                     url: url,
-                                    title: meta.name,
-                                    subtitle: meta.releaseInfo,
-                                    posterURL: URL(string: meta.poster ?? ""),
+                                    title: selectedVideo?.title ?? meta.name,
+                                    subtitle: selectedVideo?.released ?? meta.releaseInfo,
+                                    posterURL: URL(string: selectedVideo?.thumbnail ?? meta.poster ?? ""),
                                     kind: .vod,
                                     startTime: 0,
-                                    contentRef: .movie(meta.id),
+                                    contentRef: selectedVideo.map { .episode($0.id) } ?? .movie(meta.id),
                                     stremioSubtitles: subtitles
                                 )
                             } label: {
@@ -445,15 +465,28 @@ private struct StremioMetaStreamsView: View {
     }
 
     @MainActor
+    private func episodeLabel(_ video: StremioVideo) -> String {
+        if let season = video.season, let episode = video.episode {
+            return "S\\(season) · E\\(episode)"
+        }
+        return meta.name
+    }
+
     private func loadStreams() async {
+        guard meta.videos?.isEmpty != false else { return }
+        await loadStreams(type: meta.type, id: meta.id)
+    }
+
+    @MainActor
+    private func loadStreams(type: String, id: String) async {
         guard let url = URL(string: addon.manifestURL) else { return }
         isLoading = true
         errorMessage = nil
         defer { isLoading = false }
         do {
             let client = try StremioAddonClient(manifestURL: url)
-            streams = try await client.fetchStreams(type: meta.type, id: meta.id)
-            subtitles = (try? await client.fetchSubtitles(type: meta.type, id: meta.id)) ?? []
+            streams = try await client.fetchStreams(type: type, id: id)
+            subtitles = (try? await client.fetchSubtitles(type: type, id: id)) ?? []
         } catch {
             streams = []
             subtitles = []
