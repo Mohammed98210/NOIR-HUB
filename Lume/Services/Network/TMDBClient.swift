@@ -310,7 +310,7 @@ nonisolated struct TrendingTitle: Identifiable, Hashable {
 /// fields are represented as nil / empty arrays so callers can fill gaps in
 /// provider metadata without special-casing the media type.
 nonisolated struct TMDBTitleDetails {
-    var posterPath: String?
+    var posterPath: String? = nil
     var backdropPath: String?
     var tagline: String?
     var overview: String?
