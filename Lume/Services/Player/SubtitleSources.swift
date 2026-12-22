@@ -14,6 +14,6 @@ enum SubtitleSources {
     static func supportsSearch(for media: PlayableMedia) -> Bool {
         guard !media.isLive else { return false }
         if case .recording = media.contentRef { return false }
-        return OpenSubtitlesService.shared.isConfigured || BazarrService.shared.isConfigured
+        return !(media.stremioSubtitles ?? []).isEmpty || OpenSubtitlesService.shared.isConfigured || BazarrService.shared.isConfigured
     }
 }
