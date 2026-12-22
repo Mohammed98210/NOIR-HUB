@@ -54,19 +54,22 @@ struct StremioAddonClientTests {
           "streams": [
             {"name": "Direct", "url": "https://media.example/video.m3u8"},
             {"name": "External", "externalUrl": "https://player.example/watch"},
-            {"name": "Movie 2160p HDR10 HEVC", "infoHash": "0123456789abcdef", "fileIdx": 2}
+            {"name": "Movie 2160p HDR10 HEVC", "infoHash": "0123456789abcdef", "fileIdx": 2},
+            {"name": "Protected stream", "url": "https://media.example/protected.m3u8", "behaviorHints": {"proxyHeaders": {"request": {"Authorization": "Bearer test-token", "User-Agent": "NOIR-Test"}}}}
           ]
         }
         """.utf8)
 
         let response = try JSONDecoder().decode(StremioStreamResponse.self, from: data)
-        #expect(response.streams.count == 3)
+        #expect(response.streams.count == 4)
         #expect(response.streams[0].url?.host == "media.example")
         #expect(response.streams[1].externalUrl?.host == "player.example")
         #expect(response.streams[2].resolutionLabel == "2160P")
         #expect(response.streams[2].technicalTags.contains("HDR10"))
         #expect(response.streams[2].technicalTags.contains("HEVC"))
         #expect(response.streams[2].infoHash == "0123456789abcdef")
+        #expect(response.streams[3].behaviorHints?.proxyHeaders?.request?["Authorization"] == "Bearer test-token")
+        #expect(response.streams[3].behaviorHints?.proxyHeaders?.request?["User-Agent"] == "NOIR-Test")
     }
 
     @Test func `subtitle response decodes external tracks`() throws {
