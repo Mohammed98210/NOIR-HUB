@@ -58,9 +58,6 @@ nonisolated struct StremioAddonCatalog: Decodable, Sendable, Identifiable {
     let id: String
     let name: String
     let extra: [StremioAddonExtra]?
-
-    var stableID: String { "\(type):\(id)" }
-    var idValue: String { id }
 }
 
 nonisolated struct StremioAddonExtra: Decodable, Sendable {
@@ -141,6 +138,17 @@ nonisolated struct StremioStreamBehaviorHints: Decodable, Sendable {
     let filename: String?
 }
 
+nonisolated struct StremioSubtitleResponse: Decodable, Sendable {
+    let subtitles: [StremioSubtitle]
+}
+
+nonisolated struct StremioSubtitle: Decodable, Sendable, Identifiable {
+    let id: String
+    let url: URL
+    let lang: String
+    let subtype: String?
+}
+
 nonisolated enum StremioAddonError: LocalizedError {
     case invalidManifestURL
     case invalidResponse
@@ -168,7 +176,6 @@ nonisolated enum StremioAddonError: LocalizedError {
 nonisolated struct StremioAddonClient: Sendable {
     private let manifestURL: URL
     private let session: URLSession
-    private let decoder = JSONDecoder()
 
     init(manifestURL: URL, session: URLSession = .shared) throws {
         guard let scheme = manifestURL.scheme?.lowercased(),
@@ -209,7 +216,7 @@ nonisolated struct StremioAddonClient: Sendable {
         guard manifest.supports(resource: "meta", type: type) else {
             throw StremioAddonError.unsupportedResource("meta")
         }
-        let components = endpointComponents(["meta", type, id + ".json"])
+        guard let components = endpointComponents(["meta", type, id + ".json"]) else { throw StremioAddonError.invalidManifestURL }
         guard let url = components.url else { throw StremioAddonError.invalidManifestURL }
         guard let meta = try await get(url, as: StremioMetaResponse.self).meta else {
             throw StremioAddonError.missingMetadata
@@ -222,20 +229,32 @@ nonisolated struct StremioAddonClient: Sendable {
         guard manifest.supports(resource: "stream", type: type) else {
             throw StremioAddonError.unsupportedResource("stream")
         }
-        let components = endpointComponents(["stream", type, id + ".json"])
+        guard let components = endpointComponents(["stream", type, id + ".json"]) else { throw StremioAddonError.invalidManifestURL }
         guard let url = components.url else { throw StremioAddonError.invalidManifestURL }
         return try await get(url, as: StremioStreamResponse.self).streams
     }
 
-    private func endpointComponents(_ segments: [String]) -> URLComponents {
-        var components = URLComponents(url: manifestURL, resolvingAgainstBaseURL: false)!
+    func fetchSubtitles(type: String, id: String) async throws -> [StremioSubtitle] {
+        let manifest = try await fetchManifest()
+        guard manifest.supports(resource: "subtitles", type: type) else {
+            throw StremioAddonError.unsupportedResource("subtitles")
+        }
+        guard let components = endpointComponents(["subtitles", type, id + ".json"]) else { throw StremioAddonError.invalidManifestURL }
+        guard let url = components.url else { throw StremioAddonError.invalidManifestURL }
+        return try await get(url, as: StremioSubtitleResponse.self).subtitles
+    }
+
+    private func endpointComponents(_ segments: [String]) -> URLComponents? {
+        guard var components = URLComponents(url: manifestURL, resolvingAgainstBaseURL: false) else { return nil }
         var path = components.path
         if path.hasSuffix("/manifest.json") {
             path.removeLast("/manifest.json".count)
         } else if path.hasSuffix("/") {
             path.removeLast()
         }
-        let escaped = segments.map { $0.addingPercentEncoding(withAllowedCharacters: .urlPathAllowed) ?? $0 }
+        var allowed = CharacterSet.alphanumerics
+        allowed.insert(charactersIn: "-._~")
+        let escaped = segments.map { $0.addingPercentEncoding(withAllowedCharacters: allowed) ?? $0 }
         components.path = path + "/" + escaped.joined(separator: "/")
         return components
     }
@@ -252,7 +271,7 @@ nonisolated struct StremioAddonClient: Sendable {
             throw StremioAddonError.serverError(http.statusCode)
         }
         do {
-            return try decoder.decode(type, from: data)
+            return try JSONDecoder().decode(type, from: data)
         } catch {
             throw StremioAddonError.invalidResponse
         }
