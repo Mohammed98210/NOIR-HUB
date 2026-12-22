@@ -102,7 +102,8 @@ jobs:
 
       - name: Build iOS app without code signing
         run: |
-          set -o pipefail
+          set -euo pipefail
+          mkdir -p build
           xcodebuild \
             -project Lume.xcodeproj \
             -scheme Lume \
