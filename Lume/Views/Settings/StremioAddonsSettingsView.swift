@@ -4,8 +4,8 @@ import SwiftUI
 
 private struct SavedStremioAddon: Codable, Identifiable, Hashable {
     var id: String { manifestURL }
-    let name: String
-    let manifestURL: String
+    var name: String
+    var manifestURL: String
 }
 
 struct StremioAddonsSettingsView: View {
@@ -15,6 +15,7 @@ struct StremioAddonsSettingsView: View {
     @State private var isAdding = false
     @State private var errorMessage: String?
     @State private var successMessage: String?
+    @State private var editingAddon: SavedStremioAddon?
 
     var body: some View {
         List {
@@ -44,21 +45,40 @@ struct StremioAddonsSettingsView: View {
                 Text("Paste the add-on manifest URL. NOIR-HUB checks the manifest before saving it.")
             }
 
-            Section("Installed Add-ons") {
+            Section {
+                Text("Each installed add-on is a separate Stremio server. Add several servers and switch between them by opening the server you want to browse.")
+                    .font(.footnote)
+                    .foregroundStyle(.secondary)
+            } header: {
+                Text("Stremio Servers")
+            }
+
+            Section("Installed Servers") {
                 if addons.isEmpty {
                     ContentUnavailableView("No Add-ons", systemImage: "puzzlepiece.extension", description: Text("Add a Stremio-compatible add-on URL above."))
                 } else {
                     ForEach(addons) { addon in
-                        NavigationLink {
-                            StremioAddonCatalogView(addon: addon)
-                        } label: {
-                            VStack(alignment: .leading, spacing: 4) {
-                                Text(addon.name)
-                                Text(addon.manifestURL)
-                                    .font(.caption)
-                                    .foregroundStyle(.secondary)
-                                    .lineLimit(2)
+                        HStack(spacing: 10) {
+                            NavigationLink {
+                                StremioAddonCatalogView(addon: addon)
+                            } label: {
+                                VStack(alignment: .leading, spacing: 4) {
+                                    Text(addon.name)
+                                    Text(addon.manifestURL)
+                                        .font(.caption)
+                                        .foregroundStyle(.secondary)
+                                        .lineLimit(2)
+                                }
                             }
+                            Spacer(minLength: 4)
+                            Button {
+                                editingAddon = addon
+                            } label: {
+                                Image(systemName: "slider.horizontal.3")
+                                    .foregroundStyle(.secondary)
+                            }
+                            .buttonStyle(.borderless)
+                            .accessibilityLabel("Edit server \(addon.name)")
                         }
                     }
                     .onDelete(perform: deleteAddons)
@@ -80,6 +100,13 @@ struct StremioAddonsSettingsView: View {
         }
         .navigationTitle("Stremio Add-ons")
         .onAppear(perform: loadAddons)
+        .sheet(item: $editingAddon) { addon in
+            StremioAddonEditSheet(addon: addon) { updated in
+                guard let index = addons.firstIndex(where: { $0.manifestURL == addon.manifestURL }) else { return }
+                addons[index] = updated
+                persistAddons()
+            }
+        }
     }
 
     private func loadAddons() {
@@ -131,9 +158,87 @@ struct StremioAddonsSettingsView: View {
 
     private func deleteAddons(at offsets: IndexSet) {
         addons.remove(atOffsets: offsets)
+        persistAddons()
+    }
+
+    private func persistAddons() {
         if let data = try? JSONEncoder().encode(addons),
            let encoded = String(data: data, encoding: .utf8) {
             savedAddonsRaw = encoded
+        }
+    }
+}
+
+private struct StremioAddonEditSheet: View {
+    @Environment(\.dismiss) private var dismiss
+    let addon: SavedStremioAddon
+    let onSave: (SavedStremioAddon) -> Void
+    @State private var name: String
+    @State private var manifestURL: String
+    @State private var isChecking = false
+    @State private var errorMessage: String?
+
+    init(addon: SavedStremioAddon, onSave: @escaping (SavedStremioAddon) -> Void) {
+        self.addon = addon
+        self.onSave = onSave
+        _name = State(initialValue: addon.name)
+        _manifestURL = State(initialValue: addon.manifestURL)
+    }
+
+    var body: some View {
+        NavigationStack {
+            Form {
+                Section("Server Details") {
+                    TextField("Server name", text: $name)
+                    TextField("Manifest URL", text: $manifestURL)
+                        #if os(iOS)
+                        .textInputAutocapitalization(.never)
+                        .autocorrectionDisabled()
+                        .keyboardType(.URL)
+                        #endif
+                }
+                if let errorMessage {
+                    Text(errorMessage).foregroundStyle(.red)
+                }
+            }
+            .navigationTitle("Edit Stremio Server")
+            .toolbar {
+                ToolbarItem(placement: .cancellationAction) {
+                    Button("Cancel") { dismiss() }
+                }
+                ToolbarItem(placement: .confirmationAction) {
+                    Button(isChecking ? "Checking…" : "Save") {
+                        Task { await validateAndSave() }
+                    }
+                    .disabled(isChecking || name.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty)
+                }
+            }
+        }
+    }
+
+    @MainActor
+    private func validateAndSave() async {
+        isChecking = true
+        errorMessage = nil
+        defer { isChecking = false }
+        guard let url = URL(string: manifestURL.trimmingCharacters(in: .whitespacesAndNewlines)),
+              let scheme = url.scheme?.lowercased(),
+              ["https", "http"].contains(scheme),
+              url.host != nil else {
+            errorMessage = "Enter a valid HTTP or HTTPS manifest URL."
+            return
+        }
+        do {
+            let client = try StremioAddonClient(manifestURL: url)
+            let manifest = try await client.fetchManifest()
+            let updated = SavedStremioAddon(
+                name: name.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty ? manifest.name : name.trimmingCharacters(in: .whitespacesAndNewlines),
+                manifestURL: url.absoluteString
+            )
+            onSave(updated)
+            dismiss()
+        } catch {
+            errorMessage = error.localizedDescription
         }
     }
 }
