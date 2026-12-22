@@ -213,6 +213,18 @@ extension PlaylistTab {
                 }
 
                 Section {
+                    NavigationLink {
+                        StremioAddonsSettingsView()
+                    } label: {
+                        Label("Stremio Add-ons", systemImage: "puzzlepiece.extension")
+                    }
+                } header: {
+                    Text("Sources")
+                } footer: {
+                    Text("Install Stremio-compatible add-ons and browse their catalogs.")
+                }
+
+                Section {
                     Toggle("Group Duplicate Titles", isOn: $groupDuplicateTitles)
                 } footer: {
                     Text("Show a movie or series once when it's in several qualities, languages or playlists, and pick the version when you play it.")
