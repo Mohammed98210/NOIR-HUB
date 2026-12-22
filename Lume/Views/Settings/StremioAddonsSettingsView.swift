@@ -49,14 +49,14 @@ struct StremioAddonsSettingsView: View {
             }
 
             Section {
-                Text("Each installed add-on is a separate Stremio server. Add several servers and switch between them by opening the server you want to browse.")
+                Text("Each installed add-on is a separate content source. Browse its catalogs to find movies and series.")
                     .font(.footnote)
                     .foregroundStyle(.secondary)
             } header: {
-                Text("Stremio Servers")
+                Text("Add-on Sources")
             }
 
-            Section("Installed Servers") {
+            Section("Installed Add-ons") {
                 if addons.isEmpty {
                     ContentUnavailableView("No Add-ons", systemImage: "puzzlepiece.extension", description: Text("Add a Stremio-compatible add-on URL above."))
                 } else {
@@ -101,7 +101,7 @@ struct StremioAddonsSettingsView: View {
                                     .foregroundStyle(.secondary)
                             }
                             .buttonStyle(.borderless)
-                            .accessibilityLabel("Edit server \(addon.name)")
+                            .accessibilityLabel("Edit add-on \(addon.name)")
                         }
                     }
                     .onDelete(perform: deleteAddons)
@@ -211,8 +211,8 @@ private struct StremioAddonEditSheet: View {
     var body: some View {
         NavigationStack {
             Form {
-                Section("Server Details") {
-                    TextField("Server name", text: $name)
+                Section("Add-on Details") {
+                    TextField("Add-on name", text: $name)
                     TextField("Manifest URL", text: $manifestURL)
                         #if os(iOS)
                         .textInputAutocapitalization(.never)
@@ -224,7 +224,7 @@ private struct StremioAddonEditSheet: View {
                     Text(errorMessage).foregroundStyle(.red)
                 }
             }
-            .navigationTitle("Edit Stremio Server")
+            .navigationTitle("Edit Stremio Add-on")
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) {
                     Button("Cancel") { dismiss() }
