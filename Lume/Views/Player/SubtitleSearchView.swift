@@ -262,7 +262,7 @@ struct SubtitleSearchView: View {
             NavigationStack {
                 List {
                     languageSection
-                    if !media.stremioSubtitles.orEmpty.isEmpty {
+                    if !(media.stremioSubtitles ?? []).isEmpty {
                         stremioSection
                     }
                     if bazarr.isConfigured {
