@@ -21,9 +21,11 @@ struct StremioAddonsSettingsView: View {
             Section {
                 HStack {
                     TextField("Add-on manifest URL", text: $manifestURL)
+                        #if os(iOS)
                         .textInputAutocapitalization(.never)
                         .autocorrectionDisabled()
                         .keyboardType(.URL)
+                        #endif
                     Button {
                         Task { await addAddon() }
                     } label: {
@@ -211,7 +213,11 @@ private struct StremioAddonCatalogView: View {
     @MainActor
     private func loadManifest() async {
         do {
-            let client = try StremioAddonClient(manifestURL: URL(string: addon.manifestURL)!)
+            guard let url = URL(string: addon.manifestURL) else {
+                errorMessage = "The saved add-on URL is invalid."
+                return
+            }
+            let client = try StremioAddonClient(manifestURL: url)
             catalogs = try await client.fetchManifest().catalogs ?? []
         } catch {
             errorMessage = error.localizedDescription
