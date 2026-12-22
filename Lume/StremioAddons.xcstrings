@@ -1,0 +1,286 @@
+{
+  "sourceLanguage": "en",
+  "version": "1.1",
+  "strings": {
+    "Add-on manifest URL": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "رابط ملف Manifest للإضافة"
+          }
+        }
+      }
+    },
+    "Add Stremio add-on": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "إضافة ملحق Stremio"
+          }
+        }
+      }
+    },
+    "Add Stremio Add-on": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "إضافة ملحق Stremio"
+          }
+        }
+      }
+    },
+    "Paste the add-on manifest URL. NOIR-HUB checks the manifest before saving it.": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "الصق رابط Manifest الخاص بالإضافة. سيتحقق NOIR-HUB منه قبل الحفظ."
+          }
+        }
+      }
+    },
+    "Stremio Servers": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "إضافات Stremio"
+          }
+        }
+      }
+    },
+    "Each installed add-on is a separate Stremio server. Add several servers and switch between them by opening the server you want to browse.": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "كل إضافة مثبّتة تُعدّ مصدراً مستقلاً. أضف عدة إضافات واختر المصدر الذي تريد تصفحه."
+          }
+        }
+      }
+    },
+    "Installed Servers": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "الإضافات المثبّتة"
+          }
+        }
+      }
+    },
+    "No Add-ons": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "لا توجد إضافات"
+          }
+        }
+      }
+    },
+    "Add a Stremio-compatible add-on URL above.": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "أضف رابط إضافة متوافقة مع Stremio أعلاه."
+          }
+        }
+      }
+    },
+    "Enter a valid HTTP or HTTPS manifest URL.": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "أدخل رابط Manifest صالحاً يبدأ بـ HTTP أو HTTPS."
+          }
+        }
+      }
+    },
+    "This add-on is already installed.": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "هذه الإضافة مثبّتة بالفعل."
+          }
+        }
+      }
+    },
+    "%@ added.": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "تمت إضافة %@."
+          }
+        }
+      }
+    },
+    "Could not save this add-on.": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "تعذّر حفظ هذه الإضافة."
+          }
+        }
+      }
+    },
+    "Server Details": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "تفاصيل المصدر"
+          }
+        }
+      }
+    },
+    "Server name": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "اسم المصدر"
+          }
+        }
+      }
+    },
+    "Manifest URL": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "رابط Manifest"
+          }
+        }
+      }
+    },
+    "Edit Stremio Server": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "تعديل مصدر Stremio"
+          }
+        }
+      }
+    },
+    "Choose a stream": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "اختر مصدر البث"
+          }
+        }
+      }
+    },
+    "No Streams": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "لا توجد مصادر بث"
+          }
+        }
+      }
+    },
+    "This add-on did not return direct playable streams for this title.": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "لم تُرجع هذه الإضافة روابط بث مباشرة قابلة للتشغيل لهذا العنوان."
+          }
+        }
+      }
+    },
+    "Torrent source · requires a compatible Debrid resolver": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "مصدر تورنت · يتطلب خدمة Debrid متوافقة"
+          }
+        }
+      }
+    },
+    "Play in NOIR-HUB": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "تشغيل في NOIR-HUB"
+          }
+        }
+      }
+    },
+    "Open external link": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "فتح الرابط الخارجي"
+          }
+        }
+      }
+    },
+    "Not a direct URL stream": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ليس رابط بث مباشر"
+          }
+        }
+      }
+    },
+    "Stremio Add-on": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "إضافة Stremio"
+          }
+        }
+      }
+    },
+    "SUBTITLE": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ترجمة"
+          }
+        }
+      }
+    },
+    "Stremio Add-ons": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "إضافات Stremio"
+          }
+        }
+      }
+    },
+    "Streams": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "مصادر البث"
+          }
+        }
+      }
+    }
+  }
+}
