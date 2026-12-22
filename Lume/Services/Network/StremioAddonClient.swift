@@ -136,7 +136,7 @@ nonisolated struct StremioStream: Decodable, Sendable, Identifiable {
     }
 
     var displayName: String {
-        [name, title].compactMap { $0?.trimmingCharacters(in: .whitespacesAndNewlines) }.first { !$0.isEmpty } ?? "Stream"
+        [title, name].compactMap { $0?.trimmingCharacters(in: .whitespacesAndNewlines) }.first { !$0.isEmpty } ?? "Stream"
     }
 
     private var technicalText: String {
