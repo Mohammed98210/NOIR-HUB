@@ -170,6 +170,8 @@ extension PlaylistTab {
         private var searchAllPlaylists = SearchSettings.searchAllPlaylistsDefault
         @AppStorage(LibrarySettings.groupDuplicateTitlesKey)
         private var groupDuplicateTitles = LibrarySettings.groupDuplicateTitlesDefault
+        @AppStorage(TMDBClient.artworkLanguageKey)
+        private var artworkLanguage = "ar"
 
         var body: some View {
             let scope = catalogScope
@@ -196,6 +198,18 @@ extension PlaylistTab {
                     Text("Content")
                 } footer: {
                     Text("Hide and reorder categories and channels for the active playlist.")
+                }
+
+                Section {
+                    Picker("Movie & Series Artwork", selection: $artworkLanguage) {
+                        Text("العربية").tag("ar")
+                        Text("English").tag("en")
+                    }
+                    .pickerStyle(.segmented)
+                } header: {
+                    Text("Artwork Language")
+                } footer: {
+                    Text("Choose the language of movie and series posters from TMDB. English artwork is used when the selected language is unavailable.")
                 }
 
                 Section {
