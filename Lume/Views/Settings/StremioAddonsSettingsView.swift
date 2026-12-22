@@ -376,6 +376,7 @@ private struct StremioMetaStreamsView: View {
     let addon: SavedStremioAddon
     let meta: StremioMeta
     @State private var streams: [StremioStream] = []
+    @State private var subtitles: [StremioSubtitle] = []
     @State private var isLoading = false
     @State private var errorMessage: String?
     @State private var selectedMedia: PlayableMedia?
@@ -414,7 +415,8 @@ private struct StremioMetaStreamsView: View {
                                     posterURL: URL(string: meta.poster ?? ""),
                                     kind: .vod,
                                     startTime: 0,
-                                    contentRef: .movie(meta.id)
+                                    contentRef: .movie(meta.id),
+                                    stremioSubtitles: subtitles
                                 )
                             } label: {
                                 StremioStreamChoiceRow(stream: stream)
@@ -451,8 +453,10 @@ private struct StremioMetaStreamsView: View {
         do {
             let client = try StremioAddonClient(manifestURL: url)
             streams = try await client.fetchStreams(type: meta.type, id: meta.id)
+            subtitles = (try? await client.fetchSubtitles(type: meta.type, id: meta.id)) ?? []
         } catch {
             streams = []
+            subtitles = []
             errorMessage = error.localizedDescription
         }
     }
@@ -495,6 +499,10 @@ private struct StremioStreamChoiceRow: View {
                         .foregroundStyle(.tint)
                 } else if stream.externalUrl != nil {
                     Label("Open external link", systemImage: "arrow.up.right")
+                        .font(.caption)
+                        .foregroundStyle(.secondary)
+                } else if stream.infoHash != nil {
+                    Label("Torrent source · requires a compatible Debrid resolver", systemImage: "magnet")
                         .font(.caption)
                         .foregroundStyle(.secondary)
                 } else {
