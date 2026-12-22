@@ -537,10 +537,15 @@ nonisolated extension TitleDetailsResponse {
         let premiere = isMovie ? releaseDate : firstAirDate
 
         let preferredPoster = images?.posters?
-            .filter { $0.languageCode == preferredLanguage || $0.languageCode == nil }
             .sorted {
-                let left = $0.languageCode == preferredLanguage ? 1 : 0
-                let right = $1.languageCode == preferredLanguage ? 1 : 0
+                func rank(_ code: String?) -> Int {
+                    if code == preferredLanguage { return 3 }
+                    if code == "en" { return 2 }
+                    if code == nil { return 1 }
+                    return 0
+                }
+                let left = rank($0.languageCode)
+                let right = rank($1.languageCode)
                 return left == right ? ($0.voteAverage ?? 0) > ($1.voteAverage ?? 0) : left > right
             }
             .first?.filePath ?? posterPath
