@@ -467,7 +467,7 @@ private struct StremioMetaStreamsView: View {
     @MainActor
     private func episodeLabel(_ video: StremioVideo) -> String {
         if let season = video.season, let episode = video.episode {
-            return "S\\(season) · E\\(episode)"
+            return "S\(season) · E\(episode)"
         }
         return meta.name
     }
