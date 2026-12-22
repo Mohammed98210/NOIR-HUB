@@ -140,7 +140,7 @@ nonisolated struct StremioStream: Decodable, Sendable, Identifiable {
     }
 
     private var technicalText: String {
-        [name, title, description, behaviorHints?.filename].compactMap { $0 }.joined(separator: " ").uppercased()
+        [name, title, description, behaviorHints?.filename, url?.absoluteString].compactMap { $0 }.joined(separator: " ").uppercased()
     }
 
     var resolutionLabel: String? {
