@@ -59,6 +59,8 @@ nonisolated struct PlayableMedia: Identifiable, Hashable, Codable {
     /// changes VLC's and AVPlayer's open path. A snapshot written before this
     /// existed decodes it as `nil`.
     let userAgent: String?
+    /// External subtitle tracks supplied by a Stremio add-on for this title.
+    let stremioSubtitles: [StremioSubtitle]?
 
     nonisolated init(
         id: String,
@@ -74,7 +76,8 @@ nonisolated struct PlayableMedia: Identifiable, Hashable, Codable {
         httpHeaders: [String: String]? = nil,
         recordingTimeline: RecordingTimeline? = nil,
         qualityAnchorID: String? = nil,
-        userAgent: String? = nil
+        userAgent: String? = nil,
+        stremioSubtitles: [StremioSubtitle]? = nil
     ) {
         self.id = id
         self.url = url
@@ -90,6 +93,7 @@ nonisolated struct PlayableMedia: Identifiable, Hashable, Codable {
         self.recordingTimeline = recordingTimeline
         self.qualityAnchorID = qualityAnchorID
         self.userAgent = userAgent
+        self.stremioSubtitles = stremioSubtitles
     }
 
     var isLive: Bool {
