@@ -108,13 +108,13 @@ jobs:
 
           source = Path("build/DerivedData/SourcePackages/checkouts/AetherEngine/Sources/AetherEngine/Diagnostics/PerFrameBenchmark.swift")
           text = source.read_text()
-          old = "\\n".join([
+          old = "\n".join([
               "        return nals.flatMap { nal in",
               "            [UInt8(nal.count >> 24 & 0xFF), UInt8(nal.count >> 16 & 0xFF), UInt8(nal.count >> 8 & 0xFF),",
               "             UInt8(nal.count & 0xFF)] + nal",
               "        }",
           ])
-          new = "\\n".join([
+          new = "\n".join([
               "        let totalLength = nals.reduce(into: 0) { total, nal in",
               "            total += 4 + nal.count",
               "        }",
