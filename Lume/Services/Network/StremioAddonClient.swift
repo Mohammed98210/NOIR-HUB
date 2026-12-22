@@ -18,10 +18,13 @@ nonisolated struct StremioAddonManifest: Decodable, Sendable {
     let types: [String]
     let idPrefixes: [String]?
     let catalogs: [StremioAddonCatalog]?
+    let logo: String?
+    let background: String?
 
     enum CodingKeys: String, CodingKey {
         case id, version, name, description, resources, types, catalogs
         case idPrefixes = "idPrefixes"
+        case logo, background
     }
 
     func supports(resource: String, type: String) -> Bool {
@@ -130,6 +133,37 @@ nonisolated struct StremioStream: Decodable, Sendable, Identifiable {
         if let infoHash { return infoHash + ":" + String(fileIdx ?? -1) }
         let label = [title, name, description].compactMap { $0 }.joined(separator: "|")
         return label.isEmpty ? "stream:" + String(fileIdx ?? 0) : label
+    }
+
+    var displayName: String {
+        [name, title].compactMap { $0?.trimmingCharacters(in: .whitespacesAndNewlines) }.first { !$0.isEmpty } ?? "Stream"
+    }
+
+    private var technicalText: String {
+        [name, title, description, behaviorHints?.filename].compactMap { $0 }.joined(separator: " ").uppercased()
+    }
+
+    var resolutionLabel: String? {
+        let text = technicalText
+        if text.range(of: #"\\b(4320|2160|1440|1080|720|576|480|360)P\\b"#, options: .regularExpression) != nil {
+            let match = text.range(of: #"\\b(4320|2160|1440|1080|720|576|480|360)P\\b"#, options: .regularExpression)!
+            return String(text[match])
+        }
+        if text.contains("4K") || text.contains("UHD") { return "4K" }
+        if text.contains("8K") { return "8K" }
+        return nil
+    }
+
+    var technicalTags: [String] {
+        let known = ["DOLBY VISION", "DV", "HDR10+", "HDR10", "HLG", "REMUX", "BLURAY", "BLU-RAY", "WEB-DL", "WEBDL", "WEBRIP", "HEVC", "H.265", "X265", "H.264", "X264", "AV1", "VP9", "TRUEHD", "DTS-HD", "DTS", "EAC3", "AC3", "AAC", "ATMOS"]
+        return known.filter { technicalText.contains($0) }.reduce(into: [String]()) { result, tag in
+            if !result.contains(tag) { result.append(tag) }
+        }
+    }
+
+    var sourceLabel: String? {
+        let candidate = [name, description].compactMap { $0 }.first { !$0.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty }
+        return candidate
     }
 
     enum CodingKeys: String, CodingKey {
