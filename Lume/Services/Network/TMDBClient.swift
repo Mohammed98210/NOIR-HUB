@@ -53,6 +53,15 @@ nonisolated struct TMDBClient {
         String(language.prefix { $0 != "-" })
     }
 
+    /// Artwork language is independent from the app's text language.
+    /// Arabic is the default; English is the only alternative.
+    static let artworkLanguageKey = "TMDBArtworkLanguage"
+
+    private var artworkLanguageCode: String {
+        let stored = UserDefaults.standard.string(forKey: Self.artworkLanguageKey) ?? "ar"
+        return stored == "en" ? "en" : "ar"
+    }
+
     init(
         session: URLSession = .shared,
         token: String? = TMDBClient.tokenFromBundle(),
@@ -153,6 +162,12 @@ nonisolated struct TMDBClient {
         return titles
     }
 
+    /// Builds a full poster URL from a TMDB relative path.
+    static func posterURL(_ path: String?, size: String = "w500") -> String? {
+        guard let path, !path.isEmpty else { return nil }
+        return imageBaseURL + size + path
+    }
+
     static var heroBackdropSize: String {
         "w1920"
     }
@@ -194,7 +209,7 @@ nonisolated struct TMDBClient {
             "/movie/\(id)?append_to_response=credits,similar,release_dates,images,videos,external_ids"
                 + imageAndVideoLanguageQuery
         )
-        return response.normalized(isMovie: true, preferredLanguage: languageCode)
+        return response.normalized(isMovie: true, preferredLanguage: artworkLanguageCode)
     }
 
     /// Full detail payload for a TV series.
@@ -203,18 +218,16 @@ nonisolated struct TMDBClient {
             "/tv/\(id)?append_to_response=credits,similar,content_ratings,images,videos,external_ids"
                 + imageAndVideoLanguageQuery
         )
-        return response.normalized(isMovie: false, preferredLanguage: languageCode)
+        return response.normalized(isMovie: false, preferredLanguage: artworkLanguageCode)
     }
 
     /// Widens the appended `images`/`videos` to the user's language, English,
     /// and (for images) language-neutral artwork — otherwise TMDB filters them
     /// to the `language` value alone, which often returns nothing.
     private var imageAndVideoLanguageQuery: String {
-        let code = languageCode
-        guard !code.isEmpty, code != "en" else {
-            return "&include_image_language=en,null&include_video_language=en"
-        }
-        return "&include_image_language=\(code),en,null&include_video_language=\(code),en"
+        let imageCode = artworkLanguageCode
+        let videoCode = languageCode.isEmpty ? "en" : languageCode
+        return "&include_image_language=\(imageCode),en,null&include_video_language=\(videoCode),en"
     }
 
     // MARK: - Search
@@ -297,6 +310,7 @@ nonisolated struct TrendingTitle: Identifiable, Hashable {
 /// fields are represented as nil / empty arrays so callers can fill gaps in
 /// provider metadata without special-casing the media type.
 nonisolated struct TMDBTitleDetails {
+    var posterPath: String?
     var backdropPath: String?
     var tagline: String?
     var overview: String?
@@ -360,6 +374,7 @@ private nonisolated struct TrendingItem: Decodable {
 /// and certifications appended). Every field is optional so a single shape
 /// works for both endpoints.
 private nonisolated struct TitleDetailsResponse: Decodable {
+    let posterPath: String?
     let backdropPath: String?
     let tagline: String?
     let overview: String?
@@ -386,6 +401,7 @@ private nonisolated struct TitleDetailsResponse: Decodable {
 
     enum CodingKeys: String, CodingKey {
         case tagline, overview, runtime, genres, credits, similar, videos, images
+        case posterPath = "poster_path"
         case backdropPath = "backdrop_path"
         case voteAverage = "vote_average"
         case releaseDate = "release_date"
@@ -466,7 +482,19 @@ private nonisolated struct VideoEntry: Decodable {
 }
 
 private nonisolated struct ImagesEntry: Decodable {
+    let posters: [PosterEntry]?
     let logos: [LogoEntry]?
+}
+
+private nonisolated struct PosterEntry: Decodable {
+    let filePath: String
+    let languageCode: String?
+    let voteAverage: Double?
+    enum CodingKeys: String, CodingKey {
+        case filePath = "file_path"
+        case languageCode = "iso_639_1"
+        case voteAverage = "vote_average"
+    }
 }
 
 private nonisolated struct LogoEntry: Decodable {
@@ -508,7 +536,17 @@ nonisolated extension TitleDetailsResponse {
 
         let premiere = isMovie ? releaseDate : firstAirDate
 
+        let preferredPoster = images?.posters?
+            .filter { $0.languageCode == preferredLanguage || $0.languageCode == nil }
+            .sorted {
+                let left = $0.languageCode == preferredLanguage ? 1 : 0
+                let right = $1.languageCode == preferredLanguage ? 1 : 0
+                return left == right ? ($0.voteAverage ?? 0) > ($1.voteAverage ?? 0) : left > right
+            }
+            .first?.filePath ?? posterPath
+
         return TMDBTitleDetails(
+            posterPath: preferredPoster,
             backdropPath: backdropPath,
             tagline: (tagline?.isEmpty == true) ? nil : tagline,
             overview: (overview?.isEmpty == true) ? nil : overview,
